@@ -384,6 +384,7 @@ def excess_repeating_value(obs_var: utils.MeteorologicalVariable, times: pd.Seri
 
         if len(this_var.data[locs].compressed()) < 2:
             # Escape if insufficient data
+            # no changes to flags
             continue
 
         # Not looking for distribution of streak lengths,
@@ -400,6 +401,7 @@ def excess_repeating_value(obs_var: utils.MeteorologicalVariable, times: pd.Seri
 
         if proportion <= threshold:
             # Move on to next year
+            # no changes to flags
             continue
 
         # all identified streaks (>= MIN_STREAK_LENGTH_FOR_EXCESS_FREQUENCY in a row)
@@ -415,7 +417,8 @@ def excess_repeating_value(obs_var: utils.MeteorologicalVariable, times: pd.Seri
         flags[locs] = year_flags
 
     # Write into original object (the one with calm periods)
-    obs_var.store_flags(utils.insert_flags(obs_var.flags, flags))
+    # and ignore data mask here, as flags array shouldnt' be masked
+    obs_var.store_flags(utils.insert_flags(obs_var.flags, flags.data))
 
     logger.info(f"Excess Repeated streaks {this_var.name}")
     logger.info(f"   Cumulative number of flags set: {len(np.ma.nonzero(flags != '')[0])}")

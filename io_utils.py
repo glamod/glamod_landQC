@@ -194,7 +194,7 @@ def calculate_datetimes(station_df: pd.DataFrame) -> pd.Series:
     try:
         datetimes = pd.to_datetime(station_df[["Year", "Month", "Day", "Hour", "Minute"]])
     except ValueError as e:
-        if str(e) == "cannot assemble the datetimes: day is out of range for month":
+        if str(e).startswith("cannot assemble the datetimes: day is out of range for month"):
             year = station_df["Year"]
             month = station_df["Month"]
             day = station_df["Day"]
