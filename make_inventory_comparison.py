@@ -17,13 +17,13 @@ def process_inventories() -> None:
     # read in the inventories
     try:
         inventory = pd.read_csv(setup.SUBDAILY_METADATA_DIR / setup.INVENTORY,
-                                delim_whitespace=True, skiprows=6, header=0)
+                                sep=r"\s+", skiprows=6, header=0)
     except OSError:
         pass
 
     try:
         previous_inventory = pd.read_csv(setup.SUBDAILY_METADATA_DIR.parent / setup.PREV_VERSION / setup.INVENTORY,
-                                delim_whitespace=True, skiprows=6, header=0
+                                sep=r"\s+", skiprows=6, header=0
             )
     except OSError:
         pass

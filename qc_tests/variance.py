@@ -364,7 +364,7 @@ def high_wind_low_pressure_match(scaled_wind: np.ma.MaskedArray,
     high_winds, = np.ma.nonzero(scaled_wind > STORM_THRESHOLD)
     low_pressures, = np.ma.nonzero(scaled_pressure > STORM_THRESHOLD)
 
-    match = np.in1d(high_winds, low_pressures)
+    match = np.isin(high_winds, low_pressures)
 
     couldbe_storm = False
 
