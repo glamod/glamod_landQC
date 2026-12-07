@@ -105,7 +105,7 @@ as don't want full urls given systems these environments are built on.
     conda export --no-build --from-history > environment-from-history.yml
 
 
-You may need to check and update the environment name in the ``.lock`` file and
+You may need to check and update the environment name in the ``.lock`` and ``.yml`` files and
 also remove the prefix if it contains sensitive information (e.g. user names and paths)
 
 Create a PR for the new ``environment.yml``, ``environment-from-history.yml`` and ``environment.lock`` files!
