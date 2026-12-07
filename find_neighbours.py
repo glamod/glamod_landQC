@@ -171,7 +171,10 @@ def main(restart_id: str = "", end_id: str = "", diagnostics: bool = False, plot
         #  likely only during testing situations
         sub_arrays = [station_list]
     else:
-        sub_arrays = np.array_split(station_list, station_list.shape[0]//CHUNKSIZE)
+        # sub_arrays = np.array_split(station_list, station_list.shape[0]//CHUNKSIZE)
+        indices = np.array_split(np.arange(len(station_list)), station_list.shape[0]//CHUNKSIZE)
+        sub_arrays = [station_list.iloc[idx] for idx in indices]
+
 
     # process sub-arrays down
     for sa1, sub_arr1 in enumerate(sub_arrays):
@@ -205,7 +208,7 @@ def main(restart_id: str = "", end_id: str = "", diagnostics: bool = False, plot
     # so this only needs running once per update, write out and store the neighbours
     if diagnostics:
         print("writing")
-    with open(utils.NEIGHBOUR_FILE, "w") as outfile:
+    with open(f"{utils.NEIGHBOUR_FILE}", "w") as outfile:
 
         # each station
         for st, station in enumerate(neighbours):
