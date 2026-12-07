@@ -8,17 +8,20 @@ inadvertent impacts, then remake lock file and save to the repository:
 Do do this, we:
 
 1. Remove development environment
-2. Modify the ``environment.yml`` file to include new or updated packages.
-3. Create a new environment using the updated ``environment.yml`` file.
+2. Modify the ``environment-from-history.yml`` file to include new or updated packages.
+3. Create a new environment using the updated ``environment-from-history.yml`` file.
 4. Verify that the new environment functions as expected.
 5. Generate an exact ``environment.lock`` file to ensure consistency for all developers.
 6. Clean up and rebuild from new ``lock``.
 
 .. note::
 
-    Even if no changes are made to the ``environment.yml`` file, the resulting
+    Even if no changes are made to the ``environment-from-history.yml`` file, the resulting
     environment may still be updated as conda will look for the latest versions of
     packages if no exact version number is specified in the yml.
+
+    Another file (``environment.yml``) is generated and kept as well in case this is needed.
+
 
 Step-By-Step
 ------------
@@ -48,10 +51,11 @@ If no environment with the specified name exists, this commands will have no eff
 2. Update Requirements
 ^^^^^^^^^^^^^^^^^^^^^^
 
-If needed, edit the ``environment.yml`` file.
+If needed, edit the ``environment-from-history.yml`` file.
 
 Even if no changes are made, the new build will look for the latest versions of packages
-listed in the ``.yml`` file.
+listed in this ``.yml`` file.  This file includes the specific packages needed
+for the environment, some with version numbers.  But will allow all others to be latest.
 
 
 3. Create New Environment
@@ -59,7 +63,7 @@ listed in the ``.yml`` file.
 
 .. code:: console
 
-    conda env create --file environment.yml
+    conda env create --file environment-from-history.yml
 
 
 

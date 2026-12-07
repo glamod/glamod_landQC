@@ -175,7 +175,7 @@ def main(restart_id: str = "", end_id: str = "", diagnostics: bool = False, plot
         # # sub_arrays = np.array_split(station_list, station_list.shape[0]//CHUNKSIZE)
         # new code
         indices = np.array_split(np.arange(len(station_list)), station_list.shape[0]//CHUNKSIZE)
-        sub_arrays = [station_list.iloc[idx] for idx in indices]
+        sub_arrays = [station_list.iloc[idx[0]:idx[-1] + 1] for idx in indices]
 
 
     # process sub-arrays down

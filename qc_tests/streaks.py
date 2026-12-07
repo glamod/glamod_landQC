@@ -417,7 +417,7 @@ def excess_repeating_value(obs_var: utils.MeteorologicalVariable, times: pd.Seri
         flags[locs] = year_flags
 
     # Write into original object (the one with calm periods)
-    # and ignore data mask here, as flags array shouldnt' be masked
+    # and ignore data mask here, as flags array shouldn't be masked
     obs_var.store_flags(utils.insert_flags(obs_var.flags, flags.data))
 
     logger.info(f"Excess Repeated streaks {this_var.name}")

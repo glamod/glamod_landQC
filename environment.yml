@@ -1,7 +1,6 @@
 name: glamod_QC
 channels:
   - conda-forge
-  - conda-mo-internal
 dependencies:
   - _openmp_mutex=4.5
   - _python_abi3_support=1.0
