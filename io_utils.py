@@ -194,7 +194,7 @@ def calculate_datetimes(station_df: pd.DataFrame) -> pd.Series:
     try:
         datetimes = pd.to_datetime(station_df[["Year", "Month", "Day", "Hour", "Minute"]])
     except ValueError as e:
-        if str(e) == "cannot assemble the datetimes: day is out of range for month":
+        if str(e).startswith("cannot assemble the datetimes: day is out of range for month"):
             year = station_df["Year"]
             month = station_df["Month"]
             day = station_df["Day"]
@@ -252,8 +252,8 @@ def replace_mdis(station_df: pd.DataFrame,
     mask = (station_df[variable_name] == mdi)
     station_df.loc[mask, variable_name] = np.nan
 
-    if len(mask) > 0:
-        logger.warning(f"Replacing {mdi} in {variable_name}")
+    if len(mask.loc[mask==True]) > 0:
+        logger.warning(f"Replacing {mdi} in {variable_name} ({mask.sum()} values)")
 
 
 def process_any_mdis(station_df: pd.DataFrame) -> None:

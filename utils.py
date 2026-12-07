@@ -254,7 +254,7 @@ def get_station_list(restart_id: str = "", end_id: str = "",
 
     else:
         # Comma separated
-        station_list = pd.read_csv(station_list_file, delim_whitespace=False, delimiter=",",
+        station_list = pd.read_csv(station_list_file, delimiter=",",
                                    header=None, names=("id", "latitude", "longitude", "elevation", "state",
                                                        "name", "gsn", "hcn/crn", "wmo", "icao", "iso-country"),
                                    quotechar='"', skiprows=[0])

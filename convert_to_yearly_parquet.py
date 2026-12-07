@@ -16,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 import datetime as dt
 from collections import defaultdict
+from packaging.version import Version
 
 import setup
 import utils
@@ -68,7 +69,10 @@ def process_files(qff_files: list, diagnostics: bool = False) -> dict:
         df['Year'] = pd.to_numeric(df['Year'], errors='coerce')
 
         # Replace 'none' with empty string ('') in all columns
-        df = df.applymap(lambda x: '' if x == 'none' else x)
+        if Version(pd.__version__) >= Version("2.1.0"):
+            df = df.map(lambda x: '' if x == 'none' else x)
+        else:
+            df = df.applymap(lambda x: '' if x == 'none' else x)
 
         # Accumulate data frames by year
         for year, year_df in df.groupby('Year'):
