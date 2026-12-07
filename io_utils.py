@@ -252,8 +252,8 @@ def replace_mdis(station_df: pd.DataFrame,
     mask = (station_df[variable_name] == mdi)
     station_df.loc[mask, variable_name] = np.nan
 
-    if len(mask) > 0:
-        logger.warning(f"Replacing {mdi} in {variable_name}")
+    if len(mask.loc[mask==True]) > 0:
+        logger.warning(f"Replacing {mdi} in {variable_name} ({len(mask)} values)")
 
 
 def process_any_mdis(station_df: pd.DataFrame) -> None:

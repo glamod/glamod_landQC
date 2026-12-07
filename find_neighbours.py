@@ -171,7 +171,9 @@ def main(restart_id: str = "", end_id: str = "", diagnostics: bool = False, plot
         #  likely only during testing situations
         sub_arrays = [station_list]
     else:
-        # sub_arrays = np.array_split(station_list, station_list.shape[0]//CHUNKSIZE)
+        # Code from prior to version update Dec 2026
+        # # sub_arrays = np.array_split(station_list, station_list.shape[0]//CHUNKSIZE)
+        # new code
         indices = np.array_split(np.arange(len(station_list)), station_list.shape[0]//CHUNKSIZE)
         sub_arrays = [station_list.iloc[idx] for idx in indices]
 
