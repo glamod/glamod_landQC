@@ -219,10 +219,22 @@ def test_find_best_fit() -> None:
     np.testing.assert_array_equal(result, expected)
 
 
+@pytest.mark.parametrize("best_fits, expected", [
+    ([-99, 10, 10, 10, 10, 10], 10),
+    ([0, 2, -99, -99, -99, -99], 0),  # prefer the most precise estimate
+    ([20, 23, -99, -99, -99, -99], 21),  # only one shared hour
+    ([23, 2, -99, -99, -99, -99], 0),  # forward across midnight
+    ([0, 21, -99, -99, -99, -99], 23),  # backward across midnight
+    ([-99, 22, 2, -99, -99, -99], 0),  # upper middle of [23, 0]
+    ([-99, 22, 2, 19, -99, -99], 23),  # third range excludes midnight
+    ([10, -99, 20, -99, -99, -99], diurnal.MISSING),
+    ([-99, -99, -99, -99, -99, -99], diurnal.MISSING),
+])
 @patch("diurnal.get_all_daily_offsets")
 @patch("diurnal.find_best_fit")
 def test_find_offset(find_best_fit_mock: Mock,
-                     daily_offsets_mock: Mock) -> None:
+                     daily_offsets_mock: Mock,
+                     best_fits: list[int], expected: int) -> None:
     """Test finding of overall cycle centre"""
 
     # daily best fits and uncertainties
@@ -230,8 +242,7 @@ def test_find_offset(find_best_fit_mock: Mock,
                                        np.array([2, 2, 2, 3, 4, 5, 6]))
 
     # best fit for each *uncertainty* value
-    find_best_fit_mock.return_value = np.array([-99, 10, 10, 10 ,10, 10])
-
+    find_best_fit_mock.return_value = np.array(best_fits)
 
     # set up other inputs
     indata = np.ma.arange(10)
@@ -244,7 +255,7 @@ def test_find_offset(find_best_fit_mock: Mock,
     config_dict = {}
     diurnal.find_offset(obs_var, dummy_station, config_dict)
 
-    assert config_dict[f"DIURNAL-{obs_var.name}"]["peak"] == 10
+    assert config_dict[f"DIURNAL-{obs_var.name}"]["peak"] == expected
 
 
 def test_get_potentially_spurious() -> None:

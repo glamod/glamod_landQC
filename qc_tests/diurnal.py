@@ -353,6 +353,36 @@ def find_best_fit(best_fit_diurnal: np.ndarray,
 
 
 #************************************************************************
+def _select_diurnal_peak(best_fits: np.ndarray) -> int:
+    """Select a clock hour shared by all available uncertainty ranges.
+
+    Each best fit at index i has an uncertainty of +/- (i + 1) hours.
+    Prefer the most precise estimate if it is in the overlap.
+    """
+    valid, = np.nonzero(best_fits != MISSING)
+    if len(valid) == 0:
+        return MISSING
+
+    # Keep the hours in cycle order, even when the range spans midnight.
+    preferred = int(best_fits[valid[0]])
+    radius = valid[0] + 1
+    hours = (preferred + np.arange(-radius, radius + 1)) % 24
+
+    for index in valid[1:]:
+        distance = np.abs(hours - best_fits[index])
+        hours = hours[np.minimum(distance, 24 - distance) <= index + 1]
+        if len(hours) == 0:
+            logger.warning("Good fit to diurnal cycle not found")
+            return MISSING
+
+    if preferred in hours:
+        return preferred
+
+    # For an even number of matches, use the later of the two middle hours.
+    return int(hours[len(hours) // 2])
+
+
+#************************************************************************
 def find_offset(obs_var: utils.MeteorologicalVariable,
                 station: utils.Station, config_dict: dict,
                 plots: bool = False,
@@ -376,60 +406,7 @@ def find_offset(obs_var: utils.MeteorologicalVariable,
     best_fits = find_best_fit(best_fit_diurnal, best_fit_uncertainty)
     assert len(best_fits) == MAX_UNCERTAINTY
 
-    # now go through each of the 6 hrs of uncertainty and see if the range
-    # of the best fit +/- uncertainty overlap across them.
-    # if they do, it's a well defined cycle, if not, then there's a problem
-
-    # Build up range of cycles incl, uncertainty to find where best of best located
-
-    hours = np.arange(24)
-    hour_matches = np.zeros(24)
-    diurnal_peak = MISSING
-    number_estimates = 0
-    for h in range(MAX_UNCERTAINTY):
-        if best_fits[h] != MISSING:
-            # Store lowest uncertainty best fit as first guess
-            if diurnal_peak == MISSING:
-                diurnal_peak = best_fits[h]
-                # and roll the hours to centralise the range
-                hours = np.roll(hours, 11-int(diurnal_peak))
-                hour_matches[11-(h+1):11+(h+2)] = 1
-                number_estimates += 1
-
-            # else, get spread of uncertainty, and +1 to this range
-            centre, = np.nonzero(hours == best_fits[h])
-
-            if (centre[0] - (h + 1)) >= 0:
-                if (centre[0] + h + 1) <= 23:
-                    hour_matches[centre[0] - (h + 1) : centre[0] + (h + 2)] += 1
-                else:
-                    hour_matches[centre[0] - (h + 1) : ] += 1 # back part
-                    hour_matches[ : centre[0] + (h + 2) - 24] += 1 # front part
-            else:
-                hour_matches[: centre[0] + h + 2] += 1 # front part
-                hour_matches[centre[0] - (h + 1) :] += 1 # back part
-
-            number_estimates += 1
-
-
-    # If value at lowest uncertainty *not* found in all others,
-    #     then see what value is found by all others
-    if hour_matches[11] != number_estimates:  # central estimate at 12 o'clock
-        all_match, = np.nonzero(hour_matches == number_estimates)
-
-        # if one is, then use it
-        if len(all_match) == 1:
-            diurnal_peak = all_match[0]
-        elif len(all_match) > 1:
-            # if more than one, take the central one
-            diurnal_peak = all_match[int(len(all_match)/2)]
-        else:
-            diurnal_peak = MISSING
-            logger.warning("Good fit to diurnal cycle not found")
-
-    # Now have value for best fit diurnal offset
-    CD_peak = {"peak" : int(diurnal_peak)}
-    config_dict[f"DIURNAL-{obs_var.name}"] = CD_peak
+    config_dict[f"DIURNAL-{obs_var.name}"] = {"peak": _select_diurnal_peak(best_fits)}
 
     # find_offset
 
