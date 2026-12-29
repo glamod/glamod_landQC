@@ -58,6 +58,29 @@ def test_station() -> None:
         assert hasattr(station, obs_var)
 
 
+def test_station_country_from_list() -> None:
+    """A recognised country code avoids the nearest-city lookup."""
+    station = utils.Station("ID", -22.56, 17.08, 1650.)
+    with patch("utils.find_country_code") as geocoder:
+        station.set_country("NA")
+
+    geocoder.assert_not_called()
+    assert station.country == "NA"
+    assert station.continent == "africa"
+
+
+@pytest.mark.parametrize("code", ["", "ZZ"])
+def test_station_country_fallback(code: str) -> None:
+    """Retain the coordinate lookup for missing or unrecognised codes."""
+    station = utils.Station("ID", 41.96, -87.93, 204.8)
+    with patch("utils.find_country_code", return_value="US") as geocoder:
+        station.set_country(code)
+
+    geocoder.assert_called_once_with(station.lat, station.lon)
+    assert station.country == "US"
+    assert station.continent == "namerica"
+
+
 def test_station_times() -> None:
     """Test Station stores times in correct way"""
     station = utils.Station("ID", 90., 180., 100.)
@@ -81,6 +104,25 @@ def test_station_datetimes() -> None:
 
 
 # testing routines
+
+@pytest.mark.parametrize("fmt", ["fwf", "csv"])
+def test_get_station_list_iso_country(tmp_path: Path, fmt: str) -> None:
+    """NA is Namibia, not a missing value. Older lists may omit the code."""
+    station_list = tmp_path / "stations.txt"
+    if fmt == "fwf":
+        row = "NAX00000001 -22.5600   17.0800 1650.0    WINDHOEK"
+        data = f"{row:85s} NA\n{row}\n"
+    else:
+        row = 'NAX00000001,-22.56,17.08,1650,,"WINDHOEK",,,,'
+        data = f"header\n{row},NA\n{row},\n"
+    station_list.write_text(data)
+
+    with patch("utils.setup.STATION_LIST", station_list):
+        df = utils.get_station_list(sort=False)
+
+    assert df["iso-country"].tolist() == ["NA", ""]
+    assert df["latitude"].tolist() == [-22.56, -22.56]
+
 
 example_stn_list = Path(__file__).parent / "example_data/station_list_fwf.txt"
 @patch("utils.setup.STATION_LIST", example_stn_list)

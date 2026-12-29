@@ -176,8 +176,7 @@ def run_checks(restart_id: str="", end_id: str="",
 
         #*************************
         # Add the country and continent
-        station.country = utils.find_country_code(station.lat, station.lon)
-        station.continent = utils.find_continent(station.country)
+        station.set_country(station_list["iso-country"][st])
 
 
         #*************************

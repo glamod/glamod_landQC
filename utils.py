@@ -189,6 +189,18 @@ class Station(object):
     __repr__ = __str__
 
 
+    def set_country(self, country_code: str):
+        """Use the station list where possible, falling back to the nearest city."""
+        try:
+            continent = find_continent(country_code)
+        except KeyError:
+            country_code = find_country_code(self.lat, self.lon)
+            continent = find_continent(country_code)
+
+        self.country = country_code
+        self.continent = continent
+
+
     def set_times(self, times: pd.Series):
         """Set the times attribute"""
         self.times: pd.Series = times
@@ -240,11 +252,16 @@ def get_station_list(restart_id: str = "", end_id: str = "",
             if row.find('"') != -1:
                 fwf = False
 
+    # Read ISO codes in lower case so pandas does not treat NA (Namibia)
+    # as missing. Keep the usual missing value handling for other columns.
+    converters = {"iso-country": str.lower}
+
     # process the station list
     if fwf:
         # Fixed width format
         # If station-ID has format "ID-START-END" then width is 29
         station_list = pd.read_fwf(station_list_file, widths=(11, 9, 10, 7, 3, 40, 5, 3),
+                                   converters=converters,
                                    header=None, names=("id", "latitude", "longitude", "elevation", "state",
                                                        "name", "wmo", "iso-country"))
         # add extra columns (despite being empty) so these are available to later stages
@@ -257,6 +274,7 @@ def get_station_list(restart_id: str = "", end_id: str = "",
     else:
         # Comma separated
         station_list = pd.read_csv(station_list_file, delimiter=",",
+                                   converters=converters,
                                    header=None, names=("id", "latitude", "longitude", "elevation", "state",
                                                        "name", "gsn", "hcn/crn", "wmo", "icao", "iso-country"),
                                    quotechar='"', skiprows=[0])
@@ -267,6 +285,7 @@ def get_station_list(restart_id: str = "", end_id: str = "",
 
     # fill empty entries (default NaN) with blank strings
     station_list = station_list.fillna("")
+    station_list["iso-country"] = station_list["iso-country"].str.strip().str.upper()
 
     if sort:
         station_list.sort_values(by="id", axis=0, inplace=True)
