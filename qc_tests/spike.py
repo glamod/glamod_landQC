@@ -347,7 +347,7 @@ def identify_spikes(obs_var: utils.MeteorologicalVariable,
     """
 
     # get the first differences
-    value_diffs, time_diffs, unique_diffs = generate_differences(times, obs_var.data)
+    value_diffs, time_diffs, _ = generate_differences(times, obs_var.data)
 
     # retrieve the critical values
     critical_values = retrieve_critical_values(config_dict, obs_var.name)
@@ -357,16 +357,16 @@ def identify_spikes(obs_var: utils.MeteorologicalVariable,
         calculate_critical_values(obs_var, times, config_dict, plots=plots, diagnostics=diagnostics)
         critical_values = retrieve_critical_values(config_dict, obs_var.name)
 
-    # pre select for each time difference that can be testedlen
-    for (lower, upper) in TIME_DIFF_RANGES:
+    # Each difference refers to the second of two consecutive unmasked observations.
+    obs_locs = np.flatnonzero(~np.ma.getmaskarray(obs_var.data))[1:]
+    abs_diffs = np.abs(value_diffs)
 
-        # new blank flag array (redone for each difference)
-        compressed_flags = np.array(["" for i in range(value_diffs.shape[0])])
+    for (lower, upper) in TIME_DIFF_RANGES:
 
         # select the locations above critical value and with the relevant time difference
         try:
             potential_spike_locs, = np.nonzero(
-                np.logical_and((np.abs(value_diffs) > critical_values[f"{lower}-{upper}"]),
+                np.logical_and((abs_diffs > critical_values[f"{lower}-{upper}"]),
                                 np.logical_and((time_diffs >= lower),
                                                (time_diffs <= upper))
                                 )
@@ -378,7 +378,8 @@ def identify_spikes(obs_var: utils.MeteorologicalVariable,
         # TODO - sort spikes at very beginning or very end of sequence,
         #    when don't have a departure from/return to a normal level
 
-        # assess identified potential spikes
+        # Only allocate flags for intervals with a critical value.
+        flags = np.full(obs_var.data.shape, "")
         for possible_in_spike in potential_spike_locs:
 
             is_spike, spike_len = assess_potential_spike(time_diffs, value_diffs,
@@ -394,22 +395,20 @@ def identify_spikes(obs_var: utils.MeteorologicalVariable,
 
             # if the spike is still set, set the flags
             if is_spike:
-                compressed_flags[possible_in_spike : possible_in_spike+spike_len] = utils.QC_TEST_FLAGS["Spike"]
+                spike_locs = obs_locs[possible_in_spike : possible_in_spike+spike_len]
+                flags[spike_locs] = utils.QC_TEST_FLAGS["Spike"]
 
                 # diagnostic plots
                 if tsplots:
                     plot_spike(times, obs_var, possible_in_spike+1, spike_len)
 
-        # Uncompress the flags & insert
-        flags = np.array(["" for i in range(obs_var.data.shape[0])])
-        # offset of 1 from use of the difference arrays
-        locs, = np.nonzero(obs_var.data.mask == False)
-        flags[locs[1:]] = compressed_flags
-        obs_var.store_flags(utils.insert_flags(obs_var.flags, flags))
+        n_flags = np.count_nonzero(flags != "")
+        if n_flags:
+            obs_var.store_flags(utils.insert_flags(obs_var.flags, flags))
 
         logger.info(f"Spike {obs_var.name}")
         logger.info(f"   Time Difference: {lower}-{upper} minutes")
-        logger.info(f"      Cumulative number of flags set: {np.count_nonzero(flags != '')}")
+        logger.info(f"      Cumulative number of flags set: {n_flags}")
 
     # identify_spikes
 

@@ -395,6 +395,41 @@ def test_identify_spikes(spike_points: np.ndarray) -> None:
     assert obs_var.flags[spike_points[0]] == "s"
 
 
+def test_identify_spikes_multiple_intervals() -> None:
+
+    values, _, critical_values = _set_up_masked_data()
+    times = pd.Series(pd.date_range("2024-01-01", periods=len(values), freq="h"))
+    # Hourly spike, then a spike after a two-hour gap, spanning a masked point.
+    values.data[[4, 10, 11, 13]] = 10
+    obs_var = common.example_test_variable("temperature", values)
+    obs_var.flags[[4, 9, 12]] = "t"
+
+    spike.identify_spikes(obs_var, times, {"SPIKE-temperature": critical_values})
+
+    expected = np.full(len(values), "", dtype="U2")
+    expected[[9, 12]] = "t"
+    expected[4] = "ts"
+    expected[[10, 11, 13]] = "s"
+    np.testing.assert_array_equal(obs_var.flags, expected)
+
+
+def test_identify_spikes_no_flags_to_insert() -> None:
+
+    values, _, critical_values = _set_up_masked_data()
+    times = pd.Series(pd.date_range("2024-01-01", periods=len(values), freq="h"))
+    # A step with no return to the previous level is not a spike.
+    values.data[5:] = 10
+    obs_var = common.example_test_variable("temperature", values)
+    obs_var.flags[5] = "t"
+    expected = obs_var.flags.copy()
+
+    with patch("spike.utils.insert_flags", wraps=spike.utils.insert_flags) as insert_flags:
+        spike.identify_spikes(obs_var, times, {"SPIKE-temperature": critical_values})
+
+    insert_flags.assert_not_called()
+    np.testing.assert_array_equal(obs_var.flags, expected)
+
+
 @pytest.mark.parametrize("full", [True, False])
 @patch("spike.identify_spikes")
 @patch("spike.calculate_critical_values")
